@@ -1,0 +1,125 @@
+---
+import Base from '../layouts/Base.astro';
+import { languageFor, localUrl, translate } from '../lib/i18n';
+import { hentSokeindeks } from '../lib/sokeindeks';
+const lang = languageFor(Astro.url.pathname);
+const t = (text: string) => translate(text, lang);
+const url = localUrl('/sok', lang);
+const oppslag = await hentSokeindeks(lang);
+---
+<Base tittel={t('Søk i biblioteket')} beskrivelse={t('Søk etter folk, steder, hendelser og spor fra Penumbra.')}>
+  <div class="innhold smal sokeside">
+    <header class="sidetopp">
+      <h1>{t('Søk i biblioteket')}</h1>
+      <p class="ingress">{t('Søk etter folk, steder, hendelser og spor fra Penumbra.')}</p>
+    </header>
+    <form role="search" method="get" action={url} hidden>
+      <label for="sokeord">{t('Navn, sted eller ord fra en beretning')}</label>
+      <div class="sokerad">
+        <input type="search" name="q" id="sokeord" autocomplete="off" enterkeyhint="search" />
+        <button>{t('Søk')}</button>
+      </div>
+    </form>
+    <nav class="forslag" aria-label={t('Prøv et søk')} hidden>
+      <span>{t('Prøv et søk')}</span>
+      {['Skardvik', 'Náðskrímr', 'Lindisfarne'].map(ord => <a href={url + '?' + new URLSearchParams({ q: ord })}>{ord}</a>)}
+    </nav>
+    <p id="treffstatus" role="status" aria-live="polite" aria-atomic="true"></p>
+    <noscript><h2>{t('Bla i alle oppslag')}</h2></noscript>
+    <ul id="soketreff">
+      {oppslag.map(o => <li data-emner={o.emner} data-tekst={o.tekst}>
+        <a href={o.url}>
+          <span class="type">{o.type}</span>
+          <strong>{o.tittel}</strong>
+          {o.kort && <span class="korttekst">{o.kort}</span>}
+        </a>
+      </li>)}
+    </ul>
+  </div>
+</Base>
+
+<script>
+  const side = document.querySelector<HTMLElement>('.sokeside')!;
+  const form = side.querySelector('form')!;
+  const felt = form.querySelector('input')!;
+  const forslag = side.querySelector<HTMLElement>('.forslag')!;
+  const status = side.querySelector<HTMLElement>('#treffstatus')!;
+  const liste = side.querySelector<HTMLElement>('#soketreff')!;
+  const sprakbytte = document.querySelector<HTMLAnchorElement>('.sprakbytte')!;
+  const en = document.documentElement.lang === 'en';
+
+  function normaliser(text: string) {
+    return text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+      .replaceAll('æ', 'ae').replaceAll('ø', 'o').replaceAll('ð', 'd').replaceAll('þ', 'th')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  }
+  const rader = Array.from(liste.querySelectorAll('li')).map(rad => ({
+    rad,
+    navn: normaliser(rad.querySelector('strong')!.textContent ?? ''),
+    emner: normaliser([rad.dataset.emner, rad.querySelector('.type')?.textContent, rad.querySelector('.korttekst')?.textContent].join(' ')),
+    tekst: normaliser(rad.dataset.tekst ?? ''),
+  }));
+
+  function visTreff() {
+    const query = felt.value.trim();
+    const frase = normaliser(query);
+    const ord = frase.split(' ').filter(Boolean);
+    const treff = [];
+    if (ord.length) {
+      for (const post of rader) {
+        const vekter = ord.map(o => post.navn.includes(o) ? 8 : post.emner.includes(o) ? 3 : post.tekst.includes(o) ? 1 : 0);
+        if (vekter.includes(0)) continue;
+        const poeng = vekter.reduce((a, b) => a + b, 0) + (post.navn === frase ? 100 : post.navn.includes(frase) ? 20 : 0);
+        treff.push({ rad: post.rad, poeng });
+      }
+      treff.sort((a, b) => b.poeng - a.poeng);
+    }
+    liste.replaceChildren(...treff.map(t => t.rad));
+    forslag.hidden = !!query;
+    status.textContent = !query ? '' : treff.length
+      ? `${treff.length} ${en ? (treff.length === 1 ? 'match' : 'matches') : 'treff'}`
+      : (en ? 'No matches. Try another name or fewer words.' : 'Ingen treff. Prøv et annet navn eller færre ord.');
+    const param = query ? '?' + new URLSearchParams({ q: query }) : '';
+    const annenSide = new URL(sprakbytte.href);
+    annenSide.search = param;
+    sprakbytte.href = annenSide.href;
+    return location.pathname + param;
+  }
+  function lesUrl() {
+    felt.value = new URLSearchParams(location.search).get('q') ?? '';
+    visTreff();
+  }
+  felt.addEventListener('input', () => history.replaceState(null, '', visTreff()));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    history.replaceState(null, '', visTreff());
+  });
+  window.addEventListener('pageshow', lesUrl);
+  window.addEventListener('popstate', lesUrl);
+  lesUrl();
+  form.hidden = false;
+</script>
+
+<style>
+  .sokeside { padding-bottom: 3rem; }
+  .sidetopp { padding-bottom: 1rem; }
+  form label { display: block; margin-bottom: .45rem; color: var(--tekst); }
+  .sokerad { display: flex; gap: .55rem; }
+  .sokerad input, .sokerad button {
+    padding: .65rem .9rem; min-height: 46px; border: 1px solid var(--kant-sterk); border-radius: var(--radius); font: inherit;
+  }
+  .sokerad input { flex: 1; min-width: 0; background: var(--sot); color: var(--tekst); }
+  .sokerad button { background: var(--bronse-lys); color: var(--sjo-dyp); cursor: pointer; }
+  .forslag { display: flex; align-items: center; gap: .4rem 1rem; flex-wrap: wrap; margin-top: .75rem; font-size: .9rem; }
+  .forslag span, #treffstatus { color: var(--tekst-dempet); }
+  .forslag a { display: inline-flex; align-items: center; min-height: 44px; }
+  [hidden] { display: none; }
+  #treffstatus { margin: 1rem 0 .3rem; }
+  #soketreff { list-style: none; padding: 0; margin: 0; }
+  #soketreff li { border-bottom: 1px solid var(--kant); }
+  #soketreff a { display: grid; padding: .9rem .25rem; gap: .15rem; color: var(--tekst); text-decoration: none; }
+  #soketreff a:is(:hover,:focus-visible) strong { color: var(--bronse-lys); text-decoration: underline; }
+  #soketreff strong { font: 600 1.23rem/1.35 var(--serif); }
+  .type { color: var(--bronse); font-size: .73rem; text-transform: uppercase; letter-spacing: .08em; }
+  .korttekst { color: var(--tekst-dempet); font-size: .94rem; }
+</style>

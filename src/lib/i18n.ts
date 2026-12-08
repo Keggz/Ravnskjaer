@@ -3,7 +3,7 @@ export type Language = 'nb' | 'en';
 export const languageFor = (path: string): Language => /^\/en(?:\/|$)/.test(path) ? 'en' : 'nb';
 const sections: Record<string, string> = {
   karakterer: 'characters', steder: 'places', hendelser: 'timeline',
-  slekt: 'families', graf: 'relationships',
+  slekt: 'families', graf: 'relationships', sok: 'search',
   'for-sagaen-begynner': 'before-the-saga', 'drommer-og-varsler': 'dreams-and-omens',
 };
 const penumbraSections: Record<string, string> = { steder: 'places', aander: 'spirits', kunnskap: 'lore' };

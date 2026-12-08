@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import { languageFor, localUrl, translate } from '../lib/i18n';
 import type { Kobling } from '../lib/bibliotek';
 import { SAMLING_NAVN } from '../lib/bibliotek';
@@ -10,6 +11,8 @@ interface Props {
   koblinger: Kobling[];
 }
 const { koblinger } = Astro.props;
+
+const portretter = import.meta.glob<ImageMetadata>('/public/media/karakterer/*.webp', { eager: true, import: 'default' });
 
 const ikon: Record<string, string> = {
   karakterer: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-7 2-7 4.5V21h14v-2.5C19 16 16 14 12 14Z',
@@ -25,14 +28,18 @@ const ikon: Record<string, string> = {
       {koblinger.map((k) => (
         <li>
           <a href={url(k.motpart.url)} class="rel">
-            <svg class="rel-ikon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            {k.motpart.samling === 'karakterer' && k.motpart.bilde ? (
+              <Image class="rel-portrett" src={portretter['/public' + k.motpart.bilde] ?? k.motpart.bilde}
+                width={40} height={50} densities={[1, 2]} alt="" loading="lazy" />
+            ) : <svg class="rel-ikon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d={ikon[k.motpart.samling]} />
-            </svg>
+            </svg>}
             <span class="rel-tekst">
               <span class="rel-navn">{k.motpart.tittel}</span>
+              {k.motpart.samling === 'karakterer' && k.motpart.data.rolle && <span class="rel-rolle">{k.motpart.undertekst}</span>}
               <span class="rel-type">{k.type}{k.notat ? ` — ${k.notat}` : ''}</span>
             </span>
-            <span class="rel-samling">{t(SAMLING_NAVN[k.motpart.samling])}</span>
+            {k.motpart.samling !== 'karakterer' && <span class="rel-samling">{t(SAMLING_NAVN[k.motpart.samling])}</span>}
           </a>
         </li>
       ))}
@@ -83,7 +90,13 @@ const ikon: Record<string, string> = {
     flex: none;
     color: var(--sjo);
   }
+  .rel-portrett {
+    width: 40px; height: 50px; object-fit: cover; flex: none;
+    border-radius: var(--radius); border: 1px solid var(--kant);
+  }
+  .rel-rolle { color: var(--bronse-lys); font-size: .78rem; }
   .rel-tekst {
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     min-width: 0;
