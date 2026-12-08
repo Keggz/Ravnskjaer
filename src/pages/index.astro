@@ -1,5 +1,6 @@
 ---
 import { languageFor, localUrl, translate } from '../lib/i18n';
+import Fjord from '../components/Fjord.astro';
 import Base from '../layouts/Base.astro';
 import { hentAlle, hentSamling } from '../lib/bibliotek';
 const lang = languageFor(Astro.url.pathname);
@@ -21,7 +22,6 @@ const antall = {
 };
 
 const inngang = [
-  { url: '/for-sagaen-begynner', navn: 'Før sagaen begynner', tekst: 'Den opprinnelige lydintroduksjonen til Ravnskjær.', tall: null, enhet: 'Lytt til prologen →' },
   {
     url: '/karakterer',
     navn: 'Folk',
@@ -63,17 +63,13 @@ const inngang = [
 ---
 
 <Base tittel={t("Bibliotek")}>
-  <section class="helt">
-    <div class="innhold">
-      <p class="stikk">{t("Vestlandskysten · 790-tallet")}</p>
-      <h1>Ravnskjær</h1>
-      <p class="ingress">
-        {t("Biblioteket over alt vi vet: folkene, stedene og det som har hendt. Klikk deg rundt — alt henger sammen med noe annet.")}
-      </p>
-    </div>
-  </section>
+  <div class="innhold forside">
+    <Fjord tittel="Ravnskjær" stikk={t("Vestlandskysten · 790-tallet")} ingress={t("Folkene, ættene og ferdene i Halvdan Skrivares krønike.")}>
+      {siste[0] && <a class="les-siste" href={url(siste[0].url)}>{t("Les siste beretning")} <span aria-hidden="true">→</span></a>}
+      <a class="lytt" href={url('/for-sagaen-begynner')}>{t("Lytt til prologen")}</a>
+    </Fjord>
 
-  <div class="innhold">
+    <h2 class="samlingstittel">{t("Utforsk biblioteket")}</h2>
     <ul class="inngangsliste">
       {inngang.map((i) => (
         <li>
@@ -95,7 +91,7 @@ const inngang = [
               <a href={url(h.url)}>
                 <span class="aar">{t("År")} {h.data.aar}</span>
                 <span class="tittel">{h.tittel}</span>
-                <span class="kort">{h.kort}</span>
+                <span class="sammendrag">{h.kort}</span>
               </a>
             </li>
           ))}
@@ -106,122 +102,50 @@ const inngang = [
 </Base>
 
 <style>
-  .helt {
-    padding: 5.5rem 0 3rem;
-    text-align: center;
-    position: relative;
-  }
-  .helt .stikk {
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.2em;
-    color: var(--bronse);
-    margin-bottom: 1rem;
-  }
-  .helt h1 {
-    font-size: clamp(2.6rem, 9vw, 5rem);
-    letter-spacing: 0.01em;
-    margin-bottom: 1.1rem;
-  }
-  .helt .ingress {
-    color: var(--tekst-dempet);
-    font-family: var(--serif);
-    font-size: 1.15rem;
-    max-width: 34rem;
-    margin: 0 auto;
-  }
-
-  .inngangsliste {
-    list-style: none;
-    margin: 1rem 0 0;
-    padding: 0;
-    display: grid;
-    gap: 0.9rem;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  }
-  .inngangsliste a {
-    display: grid;
-    gap: 0.35rem;
-    height: 100%;
-    padding: 1.35rem 1.25rem 1.15rem;
-    background: linear-gradient(170deg, var(--tre), var(--sot));
-    border: 1px solid var(--kant);
-    border-radius: var(--radius);
-    text-decoration: none;
-    color: inherit;
-    transition: border-color 0.18s ease, transform 0.18s ease;
-  }
-  .inngangsliste a:hover {
-    border-color: var(--bronse);
-    transform: translateY(-3px);
-  }
-  .inngangsliste .navn {
-    font-family: var(--serif);
-    font-size: 1.35rem;
-  }
-  .inngangsliste a:hover .navn {
-    color: var(--bronse-lys);
-  }
-  .inngangsliste .tekst {
-    color: var(--tekst-dempet);
-    font-size: 0.93rem;
-    line-height: 1.55;
-  }
-  .inngangsliste .tall {
-    margin-top: 0.5rem;
-    font-size: 0.74rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--tekst-svak);
-  }
-
-  .siste {
-    margin-top: 4rem;
-  }
-  .siste h2 {
-    font-family: var(--sans);
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--bronse);
-    font-weight: 600;
-  }
-  .siste ul {
+  .forside { padding-top: clamp(.85rem, 2.5vw, 1.75rem); }
+  .les-siste { gap: .85rem; background: #e4c38e; color: #201c15; padding: .55rem 1rem; border-radius: var(--radius); font-weight: 600; text-decoration: none; }
+  .les-siste:hover { background: #f3d8ac; color: #201c15; }
+  .lytt { color: #f9efdf; text-decoration-color: currentColor; }
+  .samlingstittel, .siste h2 { margin: clamp(1.9rem, 4vw, 3rem) 0 .9rem; font-size: clamp(1.55rem, 3vw, 2rem); }
+  .inngangsliste, .siste ul {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 0.55rem;
+    gap: .8rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .siste a {
-    display: grid;
-    gap: 0.2rem;
-    padding: 0.85rem 1rem;
+  .inngangsliste a, .siste a {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    height: 100%;
+    padding: 1.15rem 1.2rem;
+    background: linear-gradient(145deg, var(--tre), var(--sot));
     border: 1px solid var(--kant);
     border-radius: var(--radius);
-    background: var(--sot);
     text-decoration: none;
     color: inherit;
-    transition: border-color 0.15s ease;
+    transition: background-color .15s ease, border-color .15s ease;
   }
-  .siste a:hover {
-    border-color: var(--kant-sterk);
+  .inngangsliste a:is(:hover, :focus-visible), .siste a:is(:hover, :focus-visible) { border-color: var(--bronse); }
+  .navn, .tittel { color: var(--tekst); font-family: var(--serif); font-size: 1.32rem; line-height: 1.25; }
+  .tekst, .sammendrag { color: var(--tekst-dempet); font-size: .91rem; line-height: 1.5; }
+  .tall, .aar { font-size: .77rem; color: var(--bronse-lys); }
+  .tall { margin-top: auto; padding-top: .6rem; }
+  .inngangsliste li:last-child { grid-column: span 2; }
+  .siste ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 54rem) {
+    .inngangsliste { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  .siste .aar {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--tekst-svak);
+  @media (max-width: 38rem) {
+    .siste ul { grid-template-columns: 1fr; }
+    .inngangsliste { gap: .6rem; }
+    .inngangsliste a { padding: .85rem; }
+    .navn { font-size: 1.15rem; }
   }
-  .siste .tittel {
-    font-family: var(--serif);
-    font-size: 1.1rem;
-  }
-  .siste a:hover .tittel {
-    color: var(--bronse-lys);
-  }
-  .siste .kort {
-    font-size: 0.9rem;
-    color: var(--tekst-dempet);
+  @media (max-width: 22rem) {
+    .inngangsliste { grid-template-columns: 1fr; }
+    .inngangsliste li:last-child { grid-column: auto; }
   }
 </style>

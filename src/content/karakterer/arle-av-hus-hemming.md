@@ -7,7 +7,7 @@ tilhorighet: "Hus Hemming"
 bilde: "/media/karakterer/arle-av-hus-hemming.webp"
 far: "karakterer/hemming"
 mor: "karakterer/bera"
-relasjoner: [{"til": "karakterer/jardar-jutul", "type": "Tatt hånd om av", "motsatt": "Tar hånd om"}, {"til": "steder/skardvik", "type": "Kom fra", "motsatt": "Innbygger"}, {"til": "steder/ravnskjaer", "type": "Kom til etter Skardvik", "motsatt": "Tok imot"}]
+relasjoner: [{"til": "karakterer/jardar-jutul", "type": "Tatt hånd om av", "motsatt": "Tar hånd om", "notat": "Jardar tok Arle under sin vinge etter at guttens foreldre falt i Skardvik."}, {"til": "steder/skardvik", "type": "Kom fra", "motsatt": "Innbygger"}, {"til": "steder/ravnskjaer", "type": "Kom til etter Skardvik", "motsatt": "Tok imot"}]
 ---
 
 Arle var åtte år da Skardvik ble angrepet vinteren 793–794. Foreldrene hans, Bera og Hemming, døde under forsvaret av langhuset.

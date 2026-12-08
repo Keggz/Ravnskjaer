@@ -2,6 +2,7 @@
 import { languageFor, localUrl, translate } from '../../lib/i18n';
 import { getCollection } from 'astro:content';
 import { renderTranslated } from '../../lib/translated-content';
+import Kapitler from '../../components/Kapitler.astro';
 import Oppslag from '../../layouts/Oppslag.astro';
 import { hentAlle, koblingerFor } from '../../lib/bibliotek';
 const lang = languageFor(Astro.url.pathname);
@@ -26,11 +27,10 @@ const forrige = kronike[plass - 1];
 const neste = kronike[plass + 1];
 ---
 
-<Oppslag oppslag={oppslag} koblinger={koblinger} tilbakeUrl="/hendelser" tilbakeNavn={t("Tidslinjen")}>
-  {deler.length > 1 && <nav class="innholdsfortegnelse" aria-label={t("I denne beretningen")}>
-    <p>{t("I denne beretningen")}</p>
-    <ol>{deler.map(h => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
-  </nav>}
+<Oppslag medKapitler={deler.length > 1} oppslag={oppslag} koblinger={koblinger} tilbakeUrl="/hendelser" tilbakeNavn={t("Tidslinjen")}>
+  <Fragment slot="kapitler">
+    {deler.length > 1 && <Kapitler deler={deler} tittel={t("I denne beretningen")} />}
+  </Fragment>
   <Content />
   <nav slot="etter" class="kronike-nav" aria-label={t("Les videre i krøniken")}>
     {forrige && <a href={url(forrige.url)}><span>{t("← Forrige beretning")}</span>{forrige.tittel}</a>}
@@ -39,10 +39,6 @@ const neste = kronike[plass + 1];
 </Oppslag>
 
 <style>
-  .innholdsfortegnelse { margin: 0 0 2.5rem; padding: 1rem 1.3rem; border: 1px solid var(--kant); border-radius: var(--radius); background: var(--sot); }
-  .innholdsfortegnelse p { margin: 0 0 .7rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--bronse); }
-  .innholdsfortegnelse ol { margin: 0; columns: 2 15rem; }
-  .innholdsfortegnelse li { break-inside: avoid; font-size: .95rem; }
   :global(.brodtekst h2[id]) { scroll-margin-top: 6rem; }
 
   .kronike-nav { display: flex; flex-wrap: wrap; gap: .8rem; margin: 2.5rem 0; padding-top: 1.5rem; border-top: 1px solid var(--kant); }

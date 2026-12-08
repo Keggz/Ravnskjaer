@@ -38,6 +38,7 @@ const aktiv = (url: string) => sti === url || sti.startsWith(url + '/');
     <title>{t(tittel)} — Ravnskjær</title>
   </head>
   <body class:list={{ penumbra }}>
+    <a class="hopp" href="#hovedinnhold">{t("Hopp til innhold")}</a>
     <header class="topp">
       <div class="topp-rad">
         <a href={url("/")} class="merke">
@@ -47,7 +48,10 @@ const aktiv = (url: string) => sti === url || sti.startsWith(url + '/');
           </svg>
           Ravnskjær
         </a>
-        <nav aria-label={t("Hovedmeny")}>
+        <button class="menyknapp" type="button" aria-controls="hovedmeny" aria-expanded="false">
+          <span class="menyikon" aria-hidden="true"></span>{t("Meny")}
+        </button>
+        <nav id="hovedmeny" aria-label={t("Hovedmeny")}>
           {lenker.map((l) => (
             <a href={url(l.url)} aria-current={aktiv(l.url) ? 'page' : undefined}>{t(l.navn)}</a>
           ))}
@@ -60,9 +64,34 @@ const aktiv = (url: string) => sti === url || sti.startsWith(url + '/');
       </div>
     </header>
 
-    <main>
+    <main id="hovedinnhold" tabindex="-1">
       <slot />
     </main>
+
+    <script>
+      const header = document.querySelector<HTMLElement>('.topp');
+      const toggle = header?.querySelector<HTMLButtonElement>('.menyknapp');
+      if (header && toggle) {
+        header.classList.add('meny-klar');
+        const close = () => toggle.setAttribute('aria-expanded', 'false');
+        toggle.addEventListener('click', () => {
+          toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+        });
+        header.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+            close();
+            toggle.focus();
+          }
+        });
+        document.addEventListener('pointerdown', (event) => {
+          if (!event.composedPath().includes(header)) close();
+        });
+        header.addEventListener('focusout', (event) => {
+          if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) close();
+        });
+        window.matchMedia('(max-width: 54rem)').addEventListener('change', close);
+      }
+    </script>
 
     <footer class="bunn">
       <div class="innhold">
@@ -73,5 +102,29 @@ const aktiv = (url: string) => sti === url || sti.startsWith(url + '/');
 </html>
 
 <style>
-.sprakbytte { border: 1px solid var(--kant); border-radius: var(--radius); padding: .4rem .65rem; }
+  .menyknapp { display: none; }
+  .hopp {
+    position: fixed; top: .5rem; left: .5rem; z-index: 60;
+    padding: .5rem .9rem; background: var(--sot); color: var(--tekst);
+    transform: translateY(calc(-100% - 1rem));
+  }
+  .hopp:focus { transform: none; }
+  @media (max-width: 54rem) {
+    .topp-rad { gap: .75rem; padding-block: .45rem; }
+    .meny-klar .menyknapp {
+      display: inline-flex; align-items: center; gap: .6rem; margin-left: auto;
+      min-height: 44px; padding: .35rem .85rem; cursor: pointer; color: var(--tekst);
+      font: inherit; font-size: .92rem; background: var(--tre); border: 1px solid var(--kant); border-radius: var(--radius);
+    }
+    .menyikon { width: 1rem; height: .65rem; border-block: 2px solid currentColor; }
+    .menyknapp[aria-expanded='true'] { border-color: var(--bronse); color: var(--bronse-lys); }
+    .meny-klar .menyknapp[aria-expanded='false'] + nav { display: none; }
+    .topp nav { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .6rem; }
+    .meny-klar nav {
+      position: absolute; inset: 100% 0 auto; background: var(--sot); padding: .7rem 1.25rem;
+      max-height: calc(100dvh - 4rem); overflow-y: auto; box-shadow: 0 12px 24px #0005;
+      border-block: 1px solid var(--kant);
+    }
+    .topp nav a { display: flex; align-items: center; min-height: 44px; padding: .4rem .65rem; }
+  }
 </style>

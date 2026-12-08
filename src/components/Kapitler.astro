@@ -1,0 +1,60 @@
+---
+interface Props {
+  deler: { slug: string; text: string }[];
+  tittel: string;
+}
+const { deler, tittel } = Astro.props;
+---
+<nav class="kapitler" aria-label={tittel}>
+  <details>
+    <summary>{tittel}</summary>
+    <ol>{deler.map(h => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+  </details>
+</nav>
+
+<style>
+  .kapitler { background: var(--sot); border: 1px solid var(--kant); border-radius: var(--radius); padding: .3rem 1rem; margin: 0 0 1.5rem; }
+  summary { cursor: pointer; color: var(--bronse-lys); padding-block: .75rem; font-weight: 600; font-size: .9rem; }
+  ol { margin: 0 0 .7rem; padding: 0; list-style: none; }
+  a { display: block; padding: .4rem .7rem; border-inline-start: 2px solid var(--kant); color: var(--tekst-dempet); line-height: 1.4; font-size: .9rem; text-decoration: none; }
+  a:hover { color: var(--tekst); }
+  a[aria-current] { background: var(--tre); color: var(--bronse-lys); border-color: var(--bronse); }
+  @media (min-width: 60rem) {
+    .kapitler { grid-column: 2; grid-row: 1; position: sticky; top: 5.7rem; max-height: calc(100vh - 7rem); overflow-y: auto; }
+  }
+</style>
+
+<script>
+  const meny = document.querySelector<HTMLDetailsElement>('.kapitler details');
+  if (meny) {
+    const desktop = matchMedia('(min-width: 60rem)');
+    const tilpass = () => { meny.open = desktop.matches; };
+    tilpass();
+    desktop.addEventListener('change', tilpass);
+    const lenker = Array.from(meny.querySelectorAll('a'));
+    const deler = lenker.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    let planlagt = false;
+    const marker = () => {
+      const topp = (document.querySelector('.topp')?.getBoundingClientRect().bottom ?? 0) + 40;
+      let aktiv = 0;
+      deler.forEach((h, i) => { if (h && h.getBoundingClientRect().top <= topp) aktiv = i; });
+      lenker.forEach((a, i) => {
+        if (i === aktiv) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+      planlagt = false;
+    };
+    const vedRulling = () => {
+      if (!planlagt) { planlagt = true; requestAnimationFrame(marker); }
+    };
+    window.addEventListener('scroll', vedRulling, { passive: true });
+    window.addEventListener('resize', vedRulling);
+    marker();
+    for (const [i, a] of lenker.entries()) a.addEventListener('click', (event) => {
+      if (desktop.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      meny.open = false;
+      deler[i]?.setAttribute('tabindex', '-1');
+      deler[i]?.focus({ preventScroll: true });
+    });
+  }
+</script>

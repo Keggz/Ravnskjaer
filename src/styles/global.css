@@ -18,7 +18,7 @@
 
   --tekst: #e6e1d5;
   --tekst-dempet: #a8a498;
-  --tekst-svak: #7d7a71;
+  --tekst-svak: #a29f94;
 
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif,
     serif;
@@ -26,7 +26,7 @@
     Arial, sans-serif;
 
   --bredde: 68rem;
-  --radius: 3px;
+  --radius: 6px;
 }
 
 *,
@@ -131,7 +131,7 @@ code {
 .innhold {
   max-width: var(--bredde);
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 clamp(1rem, 4vw, 1.5rem);
 }
 
 .smal {
@@ -181,7 +181,7 @@ code {
 
 .topp nav {
   display: flex;
-  gap: 1.35rem;
+  gap: clamp(.45rem, 1.4vw, 1rem);
   flex-wrap: wrap;
   margin-left: auto;
 }
@@ -190,7 +190,10 @@ code {
   color: var(--tekst-dempet);
   text-decoration: none;
   font-size: 0.94rem;
-  padding-bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .3rem .25rem;
   border-bottom: 1px solid transparent;
 }
 .topp nav a:hover {
@@ -213,6 +216,7 @@ code {
 }
 
 .kort {
+  height: 100%;
   display: flex;
   flex-direction: column;
   background: linear-gradient(170deg, var(--tre), var(--sot));
@@ -223,7 +227,7 @@ code {
   color: inherit;
   transition: border-color 0.18s ease, transform 0.18s ease;
 }
-.kort:hover {
+.kort:is(:hover, :focus-visible) {
   border-color: var(--kant-sterk);
   transform: translateY(-2px);
 }
@@ -330,7 +334,6 @@ code {
   font-size: 0.95rem;
 }
 .sok:focus {
-  outline: none;
   border-color: var(--bronse);
 }
 .sok::placeholder {
@@ -432,4 +435,23 @@ body.penumbra {
 .kort--sted .kort-bilde,
 .kort--sted .kort-tom {
   aspect-ratio: 16 / 9;
+}
+
+:where(a, button, summary, input, select):focus-visible {
+  outline: 2px solid var(--bronse-lys);
+  outline-offset: 3px;
+}
+@media (max-width: 38rem) {
+  .rutenett { grid-template-columns: 1fr; gap: .65rem; }
+  .kort--karakter { flex-direction: row; align-items: center; }
+  .kort--karakter :is(.kort-bilde, .kort-tom) {
+    flex: 0 0 auto;
+    width: clamp(4.25rem, 20vw, 6.25rem);
+    margin: .65rem 0 .65rem .65rem;
+    border: 1px solid var(--kant);
+    border-radius: 3px;
+  }
+  .kort--karakter .kort-kropp { min-width: 0; padding: .75rem; }
+  .kort--karakter .kort-meta { font-size: .7rem; }
+  .kort--karakter .kort-tittel { overflow-wrap: anywhere; }
 }

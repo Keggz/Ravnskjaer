@@ -52,6 +52,7 @@ for (const feil of sjekkRelasjoner(alle)) {
       </div>
     </div>
 
+    <div class="graf-med-detaljer">
     {graf.noder.length === 0 ? (
       <p class="tom-melding">{t("Ingen oppslag å vise ennå.")}</p>
     ) : (
@@ -66,6 +67,7 @@ for (const feil of sjekkRelasjoner(alle)) {
       </div>
     )}
     <section id="graf-detaljer" class="graf-detaljer" hidden aria-label={t("Valgt oppslag")}></section>
+    </div>
   </div>
 
   <script type="application/json" id="graf-data" set:html={JSON.stringify(graf)} />
@@ -94,10 +96,19 @@ for (const feil of sjekkRelasjoner(alle)) {
   #graf { display: block; width: 100%; height: min(68vh, 640px); touch-action: pan-y; }
   .graf-fallback { padding: 2rem 1.5rem; margin: 0; color: var(--tekst-svak); text-align: center; }
   .graf-ramme.klar .graf-fallback, .graf-ramme:not(.klar) #graf { display: none; }
-  .graf-detaljer { padding: 1rem 1.25rem; margin-bottom: 2rem; border: 1px solid var(--kant); border-radius: var(--radius); background: var(--sot); }
-  .graf-detaljer :global(h2) { margin: 0 0 .5rem; font-size: 1.35rem; }
-  .graf-detaljer :global(ul) { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; padding: 0; list-style: none; }
-  .graf-detaljer :global(p) { color: var(--tekst-dempet); }
+  .graf-med-detaljer { display: grid; align-items: start; gap: 1rem; }
+  .graf-ramme { min-width: 0; margin: 0; }
+  .graf-detaljer { padding: 1.15rem; background: var(--sot); border: 1px solid var(--kant); border-radius: var(--radius); min-width: 0; }
+  .graf-detaljer :global(h2) { font-size: 1.45rem; margin-bottom: .35rem; }
+  .graf-detaljer :global(ul) { margin: 0; padding: 0; list-style: none; }
+  .graf-detaljer :global(li) { display: grid; border-top: 1px solid var(--kant); padding-block: .55rem; }
+  .graf-detaljer :global(small) { color: var(--tekst-dempet); }
+  .graf-detaljer :global(p) { font-size: .92rem; color: var(--tekst-dempet); }
+  .graf-detaljer :global(.minne) { font-family: var(--serif); padding-inline-start: .8rem; border-inline-start: 2px solid var(--bronse); color: var(--tekst); }
+  @media (min-width: 56rem) {
+    .graf-med-detaljer:has(.graf-detaljer:not([hidden])) { grid-template-columns: minmax(0, 1fr) 17rem; }
+    .graf-detaljer { max-height: min(68vh, 640px); overflow-y: auto; }
+  }
   @media(max-width: 540px) { .visninger button { flex: 1 1 40%; } .verktoy button { width: 100%; } }
 </style>
 
@@ -157,7 +168,23 @@ for (const feil of sjekkRelasjoner(alle)) {
     let punkter = allePunkter;
     let aktiveKanter = kanter;
     const kart = new Map(allePunkter.map((p) => [p.id, p]));
-    const radius = (p: Punkt) => 6 + Math.min(p.grad, 8) * 1.15;
+    let fokusId = '';
+    const radius = (p: Punkt) => p.id === fokusId ? 30 : 6 + Math.min(p.grad, 8) * 1.15;
+
+    // Bruk bare portrettet til valgt oppslag.
+    const defs = document.createElementNS(NS, 'defs');
+    const monster = document.createElementNS(NS, 'pattern');
+    monster.id = 'valgt-bilde';
+    monster.setAttribute('width', '1');
+    monster.setAttribute('height', '1');
+    monster.setAttribute('viewBox', '0 0 60 60');
+    const bilde = document.createElementNS(NS, 'image');
+    bilde.setAttribute('width', '60');
+    bilde.setAttribute('height', '60');
+    bilde.setAttribute('preserveAspectRatio', 'xMidYMin slice');
+    monster.append(bilde);
+    defs.append(monster);
+    svg.append(defs);
 
     // --- Tegn SVG-elementene én gang, oppdater posisjoner i løkka ---------
     const lag = { linjer: document.createElementNS(NS, 'g'), noder: document.createElementNS(NS, 'g') };
@@ -242,7 +269,7 @@ for (const feil of sjekkRelasjoner(alle)) {
 
         g.setAttribute('opacity', dimmet ? '0.22' : '1');
         const fremhevet =
-          punkt.id === markert || (!!sokeTreff && sokeTreff.has(punkt.id) && !nabo);
+          punkt.id === fokusId || punkt.id === markert || (!!sokeTreff && sokeTreff.has(punkt.id) && !nabo);
         sirkel.setAttribute('stroke', fremhevet ? '#f2d9a8' : '#0e1416');
         sirkel.setAttribute('stroke-width', fremhevet ? '2.5' : '1.5');
       }
@@ -331,7 +358,7 @@ for (const feil of sjekkRelasjoner(alle)) {
           // Reserve space for labels as well as the circles.
           const plassX = (tekstBredder.get(a.id) ?? 70) + (tekstBredder.get(b.id) ?? 70);
           const overlappX = plassX - Math.abs(dx);
-          const overlappY = 44 - Math.abs(dy);
+          const overlappY = radius(a) + radius(b) + 28 - Math.abs(dy);
           if (overlappX > 0 && overlappY > 0) {
             if (overlappX < overlappY) {
               const skyv = Math.sign(dx || 1) * overlappX * .2;
@@ -363,6 +390,12 @@ for (const feil of sjekkRelasjoner(alle)) {
       const midtX = bredde / 2;
       const midtY = hoyde / 2;
       for (const p of punkter) {
+        if (p.id === fokusId) {
+          p.x = midtX;
+          p.y = midtY;
+          p.vx = p.vy = 0;
+          continue;
+        }
         p.vx += (midtX - p.x) * 0.0038;
         p.vy += (midtY - p.y) * 0.0038;
 
@@ -421,7 +454,7 @@ for (const feil of sjekkRelasjoner(alle)) {
     function malOpp() {
       bredde = svg!.clientWidth || bredde;
       const kolonner = Math.max(2, Math.floor(bredde / 170));
-      const basisHoyde = Math.min(window.innerHeight * .68, 640);
+      const basisHoyde = fokusId ? Math.min(window.innerHeight * .5, 400) : Math.min(window.innerHeight * .68, 640);
       svg!.style.height = `${Math.max(basisHoyde, Math.ceil(punkter.length / kolonner) * 48 + 48)}px`;
       hoyde = svg!.clientHeight || hoyde;
       svg!.setAttribute('viewBox', `0 0 ${bredde} ${hoyde}`);
@@ -454,16 +487,25 @@ for (const feil of sjekkRelasjoner(alle)) {
         p.y = hoyde / 2 + Math.sin(vinkel) * r;
         p.vx = p.vy = 0;
       });
+      const valgt = kart.get(fokusId);
+      if (valgt) {
+        valgt.x = bredde / 2;
+        valgt.y = hoyde / 2;
+      }
       varm = 1;
     }
 
     function oppdaterUtvalg() {
+      fokusId = fokusFelt.value;
+      const fokus = kart.get(fokusId);
+      if (fokus?.bilde) bilde.setAttribute('href', fokus.bilde);
+      else bilde.removeAttribute('href');
       const utvalg = velgGraf(noder, kanter, visning, sokFelt.value, fokusFelt.value);
       const synlige = new Set(utvalg.noder.map(n => n.id));
       punkter = allePunkter.filter(p => synlige.has(p.id));
       aktiveKanter = utvalg.kanter;
       markert = null;
-      sokeTreff = utvalg.treff.size ? utvalg.treff : null;
+      sokeTreff = !fokus && utvalg.treff.size ? utvalg.treff : null;
       grad.clear();
       for (const k of aktiveKanter) {
         grad.set(k.fra, (grad.get(k.fra) ?? 0) + 1);
@@ -476,10 +518,10 @@ for (const feil of sjekkRelasjoner(alle)) {
         g.setAttribute('aria-pressed', String(punkt.id === fokusFelt.value));
         punkt.grad = grad.get(punkt.id) ?? 0;
         sirkel.setAttribute('r', String(radius(punkt)));
+        sirkel.setAttribute('fill', punkt.id === fokusId && fokus?.bilde ? 'url(#valgt-bilde)' : FARGE[punkt.samling]);
         tekst.setAttribute('y', String(radius(punkt) + 14));
       }
       for (const { el, kant } of linjer) el.style.display = synlige.has(kant.fra) && synlige.has(kant.til) ? '' : 'none';
-      const fokus = noder.find(n => n.id === fokusFelt.value);
       const omfang = fokus ? ` · ${english ? 'Around' : 'Rundt'} ${fokus.tittel}` : sokFelt.value.trim() ? ` · ${utvalg.treff.size} ${english ? 'search results and their connections' : 'søketreff og deres forbindelser'}` : '';
       antall.textContent = `${punkter.length} ${english ? 'entries' : 'oppslag'} · ${aktiveKanter.length} ${english ? 'connections' : 'forbindelser'}${omfang}`;
       document.getElementById('graf-tom')!.hidden = punkter.length > 0;
@@ -495,12 +537,24 @@ for (const feil of sjekkRelasjoner(alle)) {
         const p = document.createElement('p');
         p.textContent = (english ? "Direct connections in this view. Open an entry to read more.":"Direkte forbindelser i denne visningen. Åpne et oppslag for å lese mer.");
         const liste = document.createElement('ul');
+        const forbindelser = utvalg.kanter.filter(k => k.fra === fokus.id || k.til === fokus.id);
+        const minner = new Set<string>();
         for (const n of utvalg.noder.filter(n => n.id !== fokus.id).sort((a, b) => a.tittel.localeCompare(b.tittel, english ? 'en' : 'nb'))) {
+          const kant = forbindelser.find(k => k.fra === n.id || k.til === n.id);
+          if (!kant) continue;
           const li = document.createElement('li');
           const a = document.createElement('a');
           a.href = n.url;
           a.textContent = n.tittel;
-          li.append(a); liste.append(li);
+          const rolle = document.createElement('small');
+          rolle.textContent = kant.fra === fokus.id ? kant.type : kant.motsatt ?? kant.type;
+          if (kant.notat) minner.add(kant.notat);
+          li.append(rolle, a);
+          liste.append(li);
+        }
+        if (minner.size) {
+          p.className = 'minne';
+          p.textContent = [...minner].join(' ');
         }
         if (!liste.children.length) p.textContent = (english ? "No recorded connections in this view. Try including places or events.":"Ingen registrerte forbindelser i denne visningen. Prøv å ta med steder eller hendelser.");
         detaljer.append(h, p, liste);

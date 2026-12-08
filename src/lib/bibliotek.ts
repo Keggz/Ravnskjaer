@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import type { GrafKant } from './grafutvalg';
 import { localUrl, translatedData, translate, type Language } from './i18n';
 
 export type Samling = 'karakterer' | 'steder' | 'hendelser';
@@ -157,11 +158,12 @@ export function grafData(alle: Oppslag[]) {
     samling: o.samling,
     url: o.url,
     undertekst: o.undertekst,
+    bilde: o.bilde,
   }));
 
   const gyldige = new Set(noder.map((n) => n.id));
   const sett = new Set<string>();
-  const kanter: { fra: string; til: string; type: string }[] = [];
+  const kanter: GrafKant[] = [];
 
   for (const o of alle) {
     for (const rel of o.data.relasjoner ?? []) {
@@ -169,7 +171,7 @@ export function grafData(alle: Oppslag[]) {
       const par = [o.nokkel, rel.til].sort().join('|');
       if (sett.has(par)) continue;
       sett.add(par);
-      kanter.push({ fra: o.nokkel, til: rel.til, type: rel.type });
+      kanter.push({ fra: o.nokkel, til: rel.til, type: rel.type, motsatt: rel.motsatt, notat: rel.notat });
     }
   }
 

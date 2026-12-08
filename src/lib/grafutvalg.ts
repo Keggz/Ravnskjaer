@@ -4,8 +4,9 @@ export type GrafNode = {
   samling: 'karakterer' | 'steder' | 'hendelser';
   url: string;
   undertekst: string;
+  bilde?: string;
 };
-export type GrafKant = { fra: string; til: string; type: string };
+export type GrafKant = { fra: string; til: string; type: string; motsatt?: string; notat?: string };
 export type Visning = 'folk' | 'steder' | 'hendelser' | 'alt';
 
 export function iVisning(node: GrafNode, visning: Visning): boolean {

@@ -1,0 +1,70 @@
+---
+interface Props {
+  tittel: string;
+  stikk: string;
+  ingress: string;
+  penumbra?: boolean;
+}
+const { tittel, stikk, ingress, penumbra = false } = Astro.props;
+---
+<section class:list={['helt', { skumring: penumbra }]} aria-labelledby="forsidetittel">
+  <img class="landskap" src="/media/steder/ravnskjaer.webp" alt="" fetchpriority="high" />
+  <div class="helt-tekst">
+    <p class="stikk">{stikk}</p>
+    <h1 id="forsidetittel">{tittel}</h1>
+    <p class="ingress">{ingress}</p>
+    <div class="helt-valg"><slot /></div>
+  </div>
+</section>
+<style>
+  .helt {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    align-items: end;
+    color: #fff6e3;
+    background: var(--sot);
+    border: 1px solid var(--kant);
+    border-radius: .65rem;
+    min-height: clamp(20rem, 39vw, 28rem);
+  }
+  .landskap, .helt::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+  .landskap { object-fit: cover; object-position: center 52%; }
+  .helt::after {
+    content: '';
+    background: linear-gradient(90deg, #091214cf, transparent 83%),
+      linear-gradient(0deg, #091214e8, transparent 82%);
+  }
+  .helt-tekst { padding: clamp(1.3rem, 5vw, 3.5rem); }
+  .stikk { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: #ebc992; margin-bottom: .7rem; }
+  .helt h1 { font-size: clamp(2.9rem, 8vw, 5.4rem); line-height: 1; margin-bottom: .65rem; }
+  .helt .ingress { font-family: var(--serif); font-size: clamp(1.06rem, 2vw, 1.32rem); max-width: 31ch; line-height: 1.4; margin: 0; }
+  .helt-valg { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem 1.3rem; margin-top: 1.4rem; }
+  .helt-valg :global(a) { min-height: 44px; display: inline-flex; align-items: center; font-size: .94rem; }
+  .skumring .landskap { filter: grayscale(.75) brightness(.76) contrast(1.1); }
+  .skumring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse 80% 12% at 78% 65%, #d7e9ff8a, transparent),
+      radial-gradient(ellipse 60% 7% at 37% 59%, #c1cfe869, transparent),
+      linear-gradient(150deg, #303b7344, #5261815c);
+  }
+  .skumring .landskap { z-index: -2; }
+  .skumring { color: #f2f2ff; }
+  .skumring .stikk { color: #d2d8ff; }
+  .skumring .ingress { max-width: 40ch; }
+  @media (max-width: 38rem) {
+    .helt { min-height: 22rem; }
+    .helt::after { background: linear-gradient(0deg, #091214fa 3%, #091214bb 50%, #09121411 95%); }
+  }
+</style>

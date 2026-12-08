@@ -1,6 +1,6 @@
 ---
 original: "karakterer/arle-av-hus-hemming"
-sourceHash: 19f634b25cd7b6c542ba30eaebf39bb0e42d4a8700e7c7e835a8ce0e764f69ae
+sourceHash: 352e8ad0de709334cc5d1805551d5994abc175f459bd9a1230757766e07a3427
 ---
 
 Arle was eight years old when Skardvik was attacked in the winter of 793–794. His parents, Bera and Hemming, died defending the longhouse.

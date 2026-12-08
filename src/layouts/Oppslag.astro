@@ -15,6 +15,7 @@ interface Props {
   koblinger: Kobling[];
   tilbakeUrl: string;
   tilbakeNavn: string;
+  medKapitler?: boolean;
 }
 const { oppslag, koblinger, tilbakeUrl, tilbakeNavn } = Astro.props;
 const d = oppslag.data;
@@ -23,7 +24,7 @@ const andreSiden = await getCollection('penumbra', ({ data }) => !data.skjult &&
 ---
 
 <Base tittel={oppslag.tittel} beskrivelse={oppslag.kort}>
-  <article class="innhold smal">
+  <article class:list={["innhold", "smal", { langlesing: Astro.props.medKapitler }]}>
     <a href={url(tilbakeUrl)} class="tilbake">← {t(tilbakeNavn)}</a>
 
     <header class="hode">
@@ -46,8 +47,11 @@ const andreSiden = await getCollection('penumbra', ({ data }) => !data.skjult &&
       <img src={oppslag.bilde} alt={oppslag.tittel} class:list={["hovedbilde", { portrett: oppslag.samling === "karakterer", stedsbilde: oppslag.samling === "steder" }]} />
     )}
 
-    <div class="brodtekst">
-      <slot />
+    <div class="lesefelt">
+      <slot name="kapitler" />
+      <div class="brodtekst">
+        <slot />
+      </div>
     </div>
 
     <Media galleri={d.galleri} video={d.video} plakat={d.video_plakat} tittel={d.video_tittel} tekst={d.video_tekst} />
@@ -60,6 +64,18 @@ const andreSiden = await getCollection('penumbra', ({ data }) => !data.skjult &&
 </Base>
 
 <style>
+  @media (min-width: 60rem) {
+    .langlesing { max-width: var(--bredde); }
+    .langlesing > :is(.hode, .relasjoner, .kronike-nav) { max-width: 43rem; }
+    .langlesing .lesefelt {
+      display: grid;
+      grid-template-columns: minmax(0, 42rem) minmax(13rem, 18rem);
+      gap: clamp(2rem, 5vw, 4rem);
+      align-items: start;
+    }
+    .langlesing .brodtekst { grid-column: 1; grid-row: 1; }
+    .langlesing .brodtekst > :global(h2:first-child) { margin-top: 0; }
+  }
   .forteller { margin-top: 1rem; color: var(--tekst-dempet); font-size: .88rem; }
   .andre-siden { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--kant); }
   .tilbake {
